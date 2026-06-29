@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aidlink AI - Emergency response and disaster management portal. Locate safe shelters, check road conditions, register volunteers, track supply needs, and connect with emergency services in real-time.">
+    <title>Aidlink AI - Emergency Response & Disaster Assistant</title>
+    
+    <!-- CSS Dependencies -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="brand-section">
+                <img src="assets/logo.png" alt="Aidlink AI Logo" class="brand-logo" id="appLogo">
+                <h1 id="appHeaderTitle">Aidlink <span>AI</span></h1>
+            </div>
+            
+            <div class="header-controls">
+                <select id="langSelector" class="lang-selector" aria-label="Change Language">
+                    <option value="en">English (EN)</option>
+                    <option value="es">Español (ES)</option>
+                    <option value="hi">हिन्दी (HI)</option>
+                </select>
+                <div class="system-status status-active" id="systemStatusBadge">
+                    <div class="status-dot"></div>
+                    <span id="statusText">System Active</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Live Crisis Alerts Ticker -->
+        <div class="ticker-container" id="alertsTickerContainer">
+            <div class="ticker-label" id="tickerTitle">ALERT</div>
+            <div class="ticker-wrap">
+                <div class="ticker-content" id="alertsTicker">
+                    <span>⚠️ FLOOD WARNING: Riverside area evacuation in progress. Seek high ground immediately.</span>
+                    <span>⚠️ ROAD CLOSED: Route 4 Bridge damaged due to structural concerns.</span>
+                    <span>⚠️ VOLUNTEERS NEEDED: Medical personnel requested at Central Shelter (Stadium).</span>
+                    <span>⚠️ SUPPLY UPDATE: Drinking water and ready-to-eat meals needed at East Shelter.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- 1. Leaflet Interactive Map -->
+            <div class="card map-card" id="mapCard">
+                <div class="card-header">
+                    <h2 class="card-title" id="mapCardTitle"><i class="fa-solid fa-map-location-dot"></i> Live Crisis Map</h2>
+                    <span class="system-status status-active" style="background: rgba(59, 130, 246, 0.15); color: var(--color-info); border: 1px solid rgba(59, 130, 246, 0.3);" id="mapStatusText">Showing Local Area</span>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div id="map"></div>
+                </div>
+            </div>
+
+            <!-- 2. AI Disaster Assistant Chatbot -->
+            <div class="card" id="chatCard">
+                <div class="card-header">
+                    <h2 class="card-title" id="chatCardTitle"><i class="fa-solid fa-robot"></i> Crisis AI Assistant</h2>
+                </div>
+                <div class="card-body chat-container">
+                    <div class="chat-suggestions" id="chatSuggestions">
+                        <span class="suggestion-tag" id="suggestShelter">Where are shelters?</span>
+                        <span class="suggestion-tag" id="suggestFlood">Survive a flood</span>
+                        <span class="suggestion-tag" id="suggestMedical">Medical emergency help</span>
+                        <span class="suggestion-tag" id="suggestCyclone">Cyclone safety kit</span>
+                    </div>
+                    <div class="chat-history" id="chatHistory">
+                        <div class="chat-message bot" id="msgInitial">
+                            Hello! I am your Aidlink AI Crisis Assistant. Tell me what hazard or disaster you are facing, or ask for nearest shelters, road conditions, or basic medical guidance.
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chatInput" class="form-control" placeholder="Ask about safety, shelters, road closures..." aria-label="Crisis Assistant Chat Input">
+                        <button class="btn btn-primary" id="btnSendChat" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Report Hazard / SOS -->
+            <div class="card" id="reportCard">
+                <div class="card-header">
+                    <h2 class="card-title" style="color: var(--color-danger);" id="reportCardTitle"><i class="fa-solid fa-triangle-exclamation"></i> SOS & Hazard Reporter</h2>
+                </div>
+                <div class="card-body">
+                    <form id="incidentForm" onsubmit="return false;">
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label for="incidentType" id="lblIncidentType">Incident Type</label>
+                            <select id="incidentType" class="form-control">
+                                <option value="flood">🌊 Flood / Water Level Alert</option>
+                                <option value="road">🚧 Blocked / Dangerous Road</option>
+                                <option value="medical">🚑 Medical Emergency / Injured Person</option>
+                                <option value="shelter">🏠 Shelter Needed / Full</option>
+                                <option value="hazard">⚠️ General Hazard (Wire down, fire)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label for="incidentDescription" id="lblIncidentDesc">Details & Situation</label>
+                            <input type="text" id="incidentDescription" class="form-control" placeholder="E.g., Water rising rapidly over road surface..." required>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label for="incidentLocation" id="lblIncidentLoc">Location Coordinates (Click map to autofill)</label>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="incidentLocation" class="form-control" placeholder="Lat, Lng" readonly required>
+                                <button class="btn btn-secondary" id="btnAutofillLoc" style="padding: 8px;" type="button" aria-label="Autofill standard location"><i class="fa-solid fa-location-crosshairs"></i></button>
+                            </div>
+                        </div>
+                        <button class="btn btn-danger" style="width: 100%; font-weight: 700; text-transform: uppercase;" id="btnSubmitIncident" type="submit">
+                            <i class="fa-solid fa-satellite-dish"></i> Broadcast SOS Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 4. Family Safety Check-In -->
+            <div class="card" id="familyCard">
+                <div class="card-header">
+                    <h2 class="card-title" id="familyCardTitle"><i class="fa-solid fa-users"></i> Family Safety Check-In</h2>
+                </div>
+                <div class="card-body">
+                    <form id="addFamilyForm" onsubmit="return false;" style="display: flex; gap: 8px; margin-bottom: 12px;">
+                        <input type="text" id="familyName" class="form-control" placeholder="Name" required style="flex: 2;" aria-label="Family Member Name">
+                        <input type="text" id="familyRelation" class="form-control" placeholder="Relation (e.g. Son)" required style="flex: 1;" aria-label="Family Member Relation">
+                        <button class="btn btn-primary" id="btnAddFamily" type="submit" aria-label="Add family member"><i class="fa-solid fa-plus"></i></button>
+                    </form>
+                    <div class="family-list" id="familyList">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Active Crisis Checklists -->
+            <div class="card" id="checklistCard">
+                <div class="card-header">
+                    <h2 class="card-title" id="checklistCardTitle"><i class="fa-solid fa-square-check"></i> Crisis Survival Checklists</h2>
+                </div>
+                <div class="card-body">
+                    <div class="form-group checklist-select">
+                        <label for="disasterTypeSelect" id="lblChecklistSelect">Select Emergency Type</label>
+                        <select id="disasterTypeSelect" class="form-control">
+                            <option value="flood">🌊 Flood Preparedness</option>
+                            <option value="cyclone">🌀 Cyclone Survival Kit</option>
+                            <option value="earthquake">🏢 Earthquake Safety Action</option>
+                        </select>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-header">
+                            <span id="checklistProgressText">Preparation Progress</span>
+                            <span id="checklistProgressPercentage">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="checklistProgressBar"></div>
+                        </div>
+                    </div>
+
+                    <div class="checklist-tasks" id="checklistTasks">
+                        <!-- Filled dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Volunteer Hub -->
+            <div class="card" id="volunteerCard">
+                <div class="card-header">
+                    <h2 class="card-title" id="volunteerCardTitle"><i class="fa-solid fa-handshake-angle"></i> Volunteer Hub</h2>
+                </div>
+                <div class="card-body">
+                    <form id="volunteerForm" onsubmit="return false;" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="volunteerName" class="form-control" placeholder="Your Name" required style="flex: 1;" aria-label="Volunteer Name">
+                            <select id="volunteerSkill" class="form-control" style="flex: 1;">
+                                <option value="Medical Assistance">🩺 Medical Assistance</option>
+                                <option value="Rescue Operations">🚣 Rescue / Boat Ops</option>
+                                <option value="Supply Logistics">📦 Supply Logistics</option>
+                                <option value="Transport Support">🚗 Transport Support</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" id="btnRegisterVolunteer" type="submit" style="font-size: 0.85rem; padding: 6px 12px;">
+                            <i class="fa-solid fa-user-plus"></i> Join Responder Network
+                        </button>
+                    </form>
+                    <div class="volunteers-list" id="volunteerTaskList">
+                        <!-- List of active tasks needing volunteer help -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. Supply Donation Tracker -->
+            <div class="card height-auto" id="supplyCard" style="grid-column: span 3; height: auto;">
+                <div class="card-header">
+                    <h2 class="card-title" id="supplyCardTitle"><i class="fa-solid fa-boxes-stacked"></i> Emergency Supply Donation & Inventory</h2>
+                    <span style="font-size: 0.85rem; color: var(--text-secondary);" id="supplySubText">Directly pledge supplies for shelters</span>
+                </div>
+                <div class="card-body supply-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; flex-direction: row; overflow: visible;">
+                    
+                    <!-- Water Supply -->
+                    <div class="supply-item" id="supplyWaterItem">
+                        <div class="supply-meta">
+                            <span id="supplyWaterLabel"><i class="fa-solid fa-droplet" style="color: #60a5fa;"></i> Fresh Water (Liters)</span>
+                            <span id="supplyWaterStatus">1,250 / 2,000 L</span>
+                        </div>
+                        <div class="supply-progress">
+                            <div class="supply-progress-fill" id="supplyWaterProgress" style="width: 62.5%; background-color: #3b82f6;"></div>
+                        </div>
+                        <div class="supply-actions">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" id="supplyWaterShelter">East Shelter</span>
+                            <button class="supply-btn-pledge" id="btnPledgeWater">+50 Liters</button>
+                        </div>
+                    </div>
+
+                    <!-- Food Supply -->
+                    <div class="supply-item" id="supplyFoodItem">
+                        <div class="supply-meta">
+                            <span id="supplyFoodLabel"><i class="fa-solid fa-utensils" style="color: #fca5a5;"></i> Canned Meals (Units)</span>
+                            <span id="supplyFoodStatus">420 / 1,000 Pck</span>
+                        </div>
+                        <div class="supply-progress">
+                            <div class="supply-progress-fill" id="supplyFoodProgress" style="width: 42%; background-color: #ef4444;"></div>
+                        </div>
+                        <div class="supply-actions">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" id="supplyFoodShelter">Stadium Shelter</span>
+                            <button class="supply-btn-pledge" id="btnPledgeFood">+20 Packs</button>
+                        </div>
+                    </div>
+
+                    <!-- Medical Kits -->
+                    <div class="supply-item" id="supplyMedItem">
+                        <div class="supply-meta">
+                            <span id="supplyMedLabel"><i class="fa-solid fa-kit-medical" style="color: #34d399;"></i> First Aid Kits</span>
+                            <span id="supplyMedStatus">110 / 300 Kits</span>
+                        </div>
+                        <div class="supply-progress">
+                            <div class="supply-progress-fill" id="supplyMedProgress" style="width: 36.6%; background-color: #10b981;"></div>
+                        </div>
+                        <div class="supply-actions">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" id="supplyMedShelter">Central Clinic</span>
+                            <button class="supply-btn-pledge" id="btnPledgeMed">+5 Kits</button>
+                        </div>
+                    </div>
+
+                    <!-- Blankets -->
+                    <div class="supply-item" id="supplyBlanketItem">
+                        <div class="supply-meta">
+                            <span id="supplyBlanketLabel"><i class="fa-solid fa-mattress-pillow" style="color: #c084fc;"></i> Blankets / Sleeping Bags</span>
+                            <span id="supplyBlanketStatus">240 / 500 Pcs</span>
+                        </div>
+                        <div class="supply-progress">
+                            <div class="supply-progress-fill" id="supplyBlanketProgress" style="width: 48%; background-color: #a855f7;"></div>
+                        </div>
+                        <div class="supply-actions">
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" id="supplyBlanketShelter">North Arena</span>
+                            <button class="supply-btn-pledge" id="btnPledgeBlanket">+10 Units</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JS Dependencies -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="app.js"></script>
+</body>
+</html>
